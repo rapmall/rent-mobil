@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Environment variables (JANGAN PERNAH di-push!)
+.env
+.env.local
+.env.*.local
+
+# Prisma generated client (di-generate ulang oleh Prisma)
+backend/src/generated/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Build output
+dist/
+build/

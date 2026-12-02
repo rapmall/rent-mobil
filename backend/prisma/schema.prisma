@@ -1,0 +1,43 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String?
+  role      String   @default("ADMIN")
+  createdAt DateTime @default(now())
+}
+
+model Kendaraan {
+  id          String   @id @default(cuid())
+  nama        String
+  merk        String
+  tahun       Int
+  platNomor   String   @unique
+  hargaSewa   Int
+  status      String   @default("TERSEDIA") // TERSEDIA | DISEWA | PERBAIKAN
+  deskripsi   String?
+  transmisi   String?
+  kapasitas   Int?
+  photos      Foto[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Foto {
+  id          String    @id @default(cuid())
+  url         String
+  publicId    String
+  kendaraanId String
+  kendaraan   Kendaraan @relation(fields: [kendaraanId], references: [id], onDelete: Cascade)
+  isPrimary   Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+}

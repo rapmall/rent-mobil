@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Admin — RentMobil</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <header class="admin-nav">
+    <div class="container admin-nav-inner">
+      <a href="../index.html" class="brand">RENT<span>M</span></a>
+      <div class="admin-nav-right">
+        <span id="user-name" class="admin-user">Admin</span>
+        <button id="logout-btn" class="btn btn-ghost">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <div class="container">
+      <div class="admin-head">
+        <div>
+          <p class="admin-eyebrow">DASHBOARD</p>
+          <h1 class="admin-title">Kelola <em>armada.</em></h1>
+        </div>
+        <a href="form.html" class="btn btn-primary">+ Tambah Mobil</a>
+      </div>
+
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Foto</th>
+              <th>Nama</th>
+              <th>Merk</th>
+              <th>Tahun</th>
+              <th>Plat</th>
+              <th>Harga / Hari</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tabel-body">
+            <tr><td colspan="8" class="table-loading">Memuat data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const token = localStorage.getItem('admin_token');
+    const user = JSON.parse(localStorage.getItem('admin_user') || '{}');
+
+    // Proteksi halaman: kalau tidak ada token, redirect ke login
+    if (!token) {
+      window.location.href = 'login.html';
+    }
+
+    // Tampilkan nama user
+    document.getElementById('user-name').textContent = user.name || user.email || 'Admin';
+
+    // Logout
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      localStorage.removeItem('admin_token');
+      localStorage.removeItem('admin_user');
+      window.location.href = 'login.html';
+    });
+
+    const tabelBody = document.getElementById('tabel-body');
+
+    function formatRupiah(angka) {
+      return 'Rp ' + Number(angka).toLocaleString('id-ID');
+    }
+
+    function getFotoUtama(photos) {
+      if (!photos || photos.length === 0) return null;
+      const primary = photos.find(p => p.isPrimary);
+      return primary ? primary.url : photos[0].url;
+    }
+
+    async function loadData() {
+      try {
+        const res = await fetch('/api/kendaraan');
+        const json = await res.json();
+        const list = json.data || [];
+
+        if (list.length === 0) {
+          tabelBody.innerHTML = '<tr><td colspan="8" class="table-loading">Belum ada data mobil. Klik "+ Tambah Mobil" untuk menambahkan.</td></tr>';
+          return;
+        }
+
+        tabelBody.innerHTML = list.map(mobil => {
+          const foto = getFotoUtama(mobil.photos);
+          const thumb = foto 
+            ? `<img src="${foto}" alt="${mobil.nama}" class="table-thumb">`
+            : `<div class="table-thumb table-no-img">—</div>`;
+
+          const badgeClass = 
+            mobil.status === 'TERSEDIA' ? 'badge-tersedia' :
+            mobil.status === 'DISEWA' ? 'badge-disewa' : 'badge-perbaikan';
+
+          return `
+            <tr>
+              <td>${thumb}</td>
+              <td>${mobil.nama}</td>
+              <td>${mobil.merk}</td>
+              <td>${mobil.tahun}</td>
+              <td>${mobil.platNomor}</td>
+              <td>${formatRupiah(mobil.hargaSewa)}</td>
+              <td><span class="badge ${badgeClass}">${mobil.status}</span></td>
+              <td>
+                <div class="table-actions">
+                  <a href="form.html?id=${mobil.id}" class="btn-action">Edit</a>
+                  <button class="btn-action btn-danger" data-id="${mobil.id}" data-nama="${mobil.nama}">Hapus</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        // Event hapus
+        document.querySelectorAll('.btn-danger').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id = btn.dataset.id;
+            const nama = btn.dataset.nama;
+            if (!confirm(`Yakin hapus mobil "${nama}"?`)) return;
+
+            try {
+              const res = await fetch(`/api/kendaraan/${id}`, {
+                method: 'DELETE',
+                headers: { Authorization: `Bearer ${token}` },
+              });
+              const data = await res.json();
+              if (!res.ok) throw new Error(data.message);
+              loadData();
+            } catch (err) {
+              alert('Gagal hapus: ' + err.message);
+            }
+          });
+        });
+      } catch (err) {
+        tabelBody.innerHTML = `<tr><td colspan="8" class="table-loading">Gagal memuat: ${err.message}</td></tr>`;
+      }
+    }
+
+    loadData();
+  </script>
+</body>
+</html>

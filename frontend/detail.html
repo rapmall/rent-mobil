@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detail Mobil — RentMobil</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">RENT<span>M</span></a>
+      <nav class="nav-menu">
+        <a href="index.html#cars">Katalog</a>
+        <a href="index.html#about">Tentang</a>
+        <a href="index.html#contact">Kontak</a>
+        <a href="admin/login.html" class="nav-admin">Admin ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="detail-wrap">
+    <div class="container">
+      <a href="index.html" class="back-link">← Kembali ke katalog</a>
+
+      <div id="detail-loading" class="loading">Memuat detail mobil...</div>
+      <div id="detail-content" style="display:none;"></div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>© 2026 RentMobil</span>
+      <span>Crafted with care.</span>
+    </div>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/detail.js"></script>
+</body>
+</html>

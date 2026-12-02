@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Form Mobil — RentMobil Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <header class="admin-nav">
+    <div class="container admin-nav-inner">
+      <a href="../index.html" class="brand">RENT<span>M</span></a>
+      <div class="admin-nav-right">
+        <a href="dashboard.html" class="btn-ghost">← Dashboard</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <div class="container">
+      <div class="admin-head">
+        <div>
+          <p class="admin-eyebrow" id="mode-label">TAMBAH MOBIL</p>
+          <h1 class="admin-title" id="mode-title">Mobil <em>baru.</em></h1>
+        </div>
+      </div>
+
+      <form id="form-mobil" class="form-card">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="nama">Nama Mobil *</label>
+            <input type="text" id="nama" required placeholder="Toyota Avanza">
+          </div>
+          <div class="form-group">
+            <label for="merk">Merk *</label>
+            <input type="text" id="merk" required placeholder="Toyota">
+          </div>
+          <div class="form-group">
+            <label for="tahun">Tahun *</label>
+            <input type="number" id="tahun" required placeholder="2022" min="1900" max="2100">
+          </div>
+          <div class="form-group">
+            <label for="platNomor">Plat Nomor *</label>
+            <input type="text" id="platNomor" required placeholder="B 1234 XYZ">
+          </div>
+          <div class="form-group">
+            <label for="hargaSewa">Harga Sewa / Hari (Rp) *</label>
+            <input type="number" id="hargaSewa" required placeholder="350000" min="0">
+          </div>
+          <div class="form-group">
+            <label for="status">Status</label>
+            <select id="status">
+              <option value="TERSEDIA">TERSEDIA</option>
+              <option value="DISEWA">DISEWA</option>
+              <option value="PERBAIKAN">PERBAIKAN</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="transmisi">Transmisi</label>
+            <select id="transmisi">
+              <option value="">— Pilih —</option>
+              <option value="Manual">Manual</option>
+              <option value="Matic">Matic</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="kapasitas">Kapasitas (kursi)</label>
+            <input type="number" id="kapasitas" placeholder="5" min="1" max="50">
+          </div>
+          <div class="form-group form-full">
+            <label for="deskripsi">Deskripsi</label>
+            <textarea id="deskripsi" rows="4" placeholder="Mobil keluarga yang nyaman..."></textarea>
+          </div>
+        </div>
+
+        <div id="form-error" class="login-error"></div>
+
+        <div class="form-actions">
+          <a href="dashboard.html" class="btn-action">Batal</a>
+          <button type="submit" class="btn btn-primary" id="submit-btn">Simpan Mobil</button>
+        </div>
+      </form>
+
+      <!-- Section Foto (hanya muncul di mode edit setelah mobil tersimpan) -->
+      <section id="foto-section" class="form-card" style="display:none;">
+        <h2 class="foto-title">Foto Mobil</h2>
+        <p class="foto-sub">Upload maksimal 5 foto (JPG/PNG, max 5MB/file). Foto pertama otomatis jadi foto utama.</p>
+
+        <div id="foto-list" class="foto-list"></div>
+
+        <div class="foto-upload">
+          <input type="file" id="foto-input" accept="image/*" multiple>
+          <button type="button" id="upload-foto-btn" class="btn btn-primary">Upload Foto</button>
+        </div>
+        <div id="foto-status" class="foto-status"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const token = localStorage.getItem('admin_token');
+    if (!token) window.location.href = 'login.html';
+
+    // Ambil ID dari URL (kalau edit)
+    const params = new URLSearchParams(window.location.search);
+    const editId = params.get('id');
+    const isEdit = !!editId;
+
+    // Elemen
+    const form = document.getElementById('form-mobil');
+    const formError = document.getElementById('form-error');
+    const submitBtn = document.getElementById('submit-btn');
+    const fotoSection = document.getElementById('foto-section');
+    const fotoList = document.getElementById('foto-list');
+    const fotoInput = document.getElementById('foto-input');
+    const uploadBtn = document.getElementById('upload-foto-btn');
+    const fotoStatus = document.getElementById('foto-status');
+
+    // Helper
+    const API = '/api';
+    function apiHeaders() {
+      return { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+    }
+
+    function renderFotoList(photos) {
+      if (!photos || photos.length === 0) {
+        fotoList.innerHTML = '<p class="foto-empty">Belum ada foto. Upload di bawah.</p>';
+        return;
+      }
+      fotoList.innerHTML = photos.map(f => `
+        <div class="foto-item">
+          <img src="${f.url}" alt="Foto" />
+          ${f.isPrimary ? '<span class="foto-primary-badge">Utama</span>' : ''}
+          <button type="button" class="foto-delete" data-id="${f.id}">×</button>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.foto-delete').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('Hapus foto ini?')) return;
+          try {
+            const res = await fetch(`${API}/kendaraan/foto/${btn.dataset.id}`, {
+              method: 'DELETE',
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message);
+            // Reload data foto
+            await loadEditData();
+          } catch (err) {
+            alert('Gagal hapus foto: ' + err.message);
+          }
+        });
+      });
+    }
+
+    async function loadEditData() {
+      const res = await fetch(`${API}/kendaraan/${editId}`);
+      const json = await res.json();
+      const mobil = json.data;
+
+      document.getElementById('nama').value = mobil.nama;
+      document.getElementById('merk').value = mobil.merk;
+      document.getElementById('tahun').value = mobil.tahun;
+      document.getElementById('platNomor').value = mobil.platNomor;
+      document.getElementById('hargaSewa').value = mobil.hargaSewa;
+      document.getElementById('status').value = mobil.status;
+      document.getElementById('transmisi').value = mobil.transmisi || '';
+      document.getElementById('kapasitas').value = mobil.kapasitas || '';
+      document.getElementById('deskripsi').value = mobil.deskripsi || '';
+
+      fotoSection.style.display = 'block';
+      renderFotoList(mobil.photos);
+      return mobil;
+    }
+
+    // Kalau edit mode, load data
+    if (isEdit) {
+      document.getElementById('mode-label').textContent = 'EDIT MOBIL';
+      document.getElementById('mode-title').innerHTML = 'Edit <em>mobil.</em>';
+      submitBtn.textContent = 'Update Mobil';
+      loadEditData().catch(err => {
+        formError.textContent = 'Gagal memuat data: ' + err.message;
+      });
+    }
+
+    // Submit form
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      formError.textContent = '';
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Menyimpan...';
+
+      const payload = {
+        nama: document.getElementById('nama').value,
+        merk: document.getElementById('merk').value,
+        tahun: parseInt(document.getElementById('tahun').value),
+        platNomor: document.getElementById('platNomor').value,
+        hargaSewa: parseInt(document.getElementById('hargaSewa').value),
+        status: document.getElementById('status').value,
+        transmisi: document.getElementById('transmisi').value || null,
+        kapasitas: document.getElementById('kapasitas').value ? parseInt(document.getElementById('kapasitas').value) : null,
+        deskripsi: document.getElementById('deskripsi').value || null,
+      };
+
+      try {
+        const url = isEdit ? `${API}/kendaraan/${editId}` : `${API}/kendaraan`;
+        const method = isEdit ? 'PUT' : 'POST';
+        const res = await fetch(url, {
+          method,
+          headers: apiHeaders(),
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);
+
+        if (isEdit) {
+          alert('Mobil berhasil diupdate!');
+          await loadEditData();
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Update Mobil';
+        } else {
+          // Setelah tambah mobil baru, arahkan ke edit mode agar bisa upload foto
+          window.location.href = `form.html?id=${data.data.id}`;
+        }
+      } catch (err) {
+        formError.textContent = err.message;
+        submitBtn.disabled = false;
+        submitBtn.textContent = isEdit ? 'Update Mobil' : 'Simpan Mobil';
+      }
+    });
+
+    // Upload foto
+    uploadBtn.addEventListener('click', async () => {
+      fotoStatus.textContent = '';
+      if (!editId) {
+        fotoStatus.textContent = 'Simpan mobil dulu sebelum upload foto.';
+        return;
+      }
+      const files = fotoInput.files;
+      if (!files || files.length === 0) {
+        fotoStatus.textContent = 'Pilih file dulu.';
+        return;
+      }
+
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = 'Uploading...';
+
+      try {
+        const formData = new FormData();
+        for (const file of files) formData.append('foto', file);
+
+        const res = await fetch(`${API}/kendaraan/${editId}/foto`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);
+
+        fotoStatus.textContent = `✓ ${files.length} foto berhasil diupload.`;
+        fotoInput.value = '';
+        await loadEditData();
+      } catch (err) {
+        fotoStatus.textContent = 'Gagal upload: ' + err.message;
+      } finally {
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = 'Upload Foto';
+      }
+    });
+  </script>
+</body>
+</html>
